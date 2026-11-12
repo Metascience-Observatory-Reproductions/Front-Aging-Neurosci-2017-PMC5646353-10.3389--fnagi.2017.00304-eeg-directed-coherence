@@ -219,6 +219,29 @@ placeholder table left in by mistake, a disclosed simulation we missed, or undis
 anonymisation. The sections above state what the paper says about the values and what is
 still unexplained.
 
+<!-- rngdetect-kit:start -->
+## Generator details
+
+Every block the `rngdetect` screen matched in this paper, with the call that regenerates it.
+`rngdetect_replay_kit/` replays each block in a fresh session and checks it cell by cell against the
+published values (`published_values.csv` gives each value's sheet and cell). The kit is
+written automatically from the screen's fits and covers only those blocks; the sections above
+cover the rest of the reproduction.
+
+| block | where | Python (NumPy) | MATLAB / R | stream positions | values reproduced |
+|---|---|---|---|---|---|
+| F1B1 | Table 3, column 't-value' | `np.random.seed(5489)`, then `-7.1 + -7.2 * np.random.random_sample(46)` | `rng('default')`, then `-7.1 + -7.2 * rand(46, 1)` | 0–45 | 46 of 46 |
+
+- **Stream positions** are 0-based draws after seeding. A block starting at position *k* takes
+  the values that follow the first *k* draws; the code draws through the block's last position
+  and keeps the block's slice (see `replay.py`).
+- **Consecutive blocks.** Blocks under one seed whose positions follow on from each other are
+  consistent with one run of the generator drawing them in order.
+- **MATLAB.** `rng(seed); rand` gives the same stream as NumPy's `RandomState(seed).random_sample`;
+  `rng('default')` is seed 5489. `replay.m` runs in MATLAB and in GNU Octave (Octave loads the
+  MT19937 state file).
+<!-- rngdetect-kit:end -->
+
 ## Files
 
 | file | contents |
@@ -231,6 +254,7 @@ still unexplained.
 | `compare.csv` | published value, generated value (the generator's exact output) and diff (published − generated), written by `replay.py` |
 | `requirements.txt` | Python packages (`numpy`, `scipy`) |
 | `sources/` | the article XML and PDF kept for local reference; not committed (see `.gitignore`) |
+| `rngdetect_replay_kit/` | the `rngdetect` replay kit: `published_values.csv` (each matched value with its sheet and cell), `replay.py`, `replay.m` (MATLAB/Octave), and the `compare.csv` they write |
 
 ## Run
 
@@ -238,5 +262,6 @@ still unexplained.
     python replay.py
     python checks.py
     octave --no-gui --quiet replay.m
+    cd rngdetect_replay_kit && python replay.py && octave --no-gui --quiet replay.m
 
 **Funding stated** (Funding). "This study was made possible by “Swiss National Science Foundation” grants 33CM30_124111, 33CM30_140335 and 320030_125378. Support from the “Deutsche Forschungsgemeinschaft” (DFG, SFB 855) is gratefully acknowledged. The funders had no role in study design, data collection and analysis, decision to publish, or preparation of the manuscript."
